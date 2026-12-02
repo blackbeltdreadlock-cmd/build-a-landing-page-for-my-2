@@ -8,10 +8,89 @@
   // Posição inicial padrão (Av. Paulista, São Paulo) enquanto o GPS real carrega
   const DEFAULT_POS = { lat: -23.561414, lng: -46.655881 };
   const STORAGE_KEY_ALERTS = 'rotaviva_alerts_v1';
+  const STORAGE_KEY_PREFS = 'rotaviva_prefs_v1';
 
-  const OSM_TILE_CONFIG = {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
+  const MAP_STYLES = {
+    dark: {
+      label: 'Noturno (Waze)',
+      uiTheme: 'dark',
+      layers: [
+        {
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        },
+      ],
+    },
+    light: {
+      label: 'Padrão (Dia)',
+      uiTheme: 'light',
+      layers: [
+        {
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        },
+      ],
+    },
+    satellite: {
+      label: 'Satélite',
+      uiTheme: 'dark',
+      layers: [
+        {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          attribution: '&copy; Esri, Maxar, Earthstar Geographics',
+          maxZoom: 19,
+        },
+      ],
+    },
+    hybrid: {
+      label: 'Híbrido (Satélite + Ruas)',
+      uiTheme: 'dark',
+      layers: [
+        {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          attribution: '&copy; Esri',
+          maxZoom: 19,
+        },
+        {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+          attribution: '',
+          maxZoom: 19,
+          opacity: 0.9,
+        },
+        {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+          attribution: '',
+          maxZoom: 19,
+          opacity: 0.95,
+        },
+      ],
+    },
+    terrain: {
+      label: 'Relevo / Topográfico',
+      uiTheme: 'light',
+      layers: [
+        {
+          url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap &copy; OpenTopoMap',
+          maxZoom: 17,
+          subdomains: 'abc',
+        },
+      ],
+    },
+    sport: {
+      label: 'Treino / Ciclovias (Strava)',
+      uiTheme: 'light',
+      layers: [
+        {
+          url: 'https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap &copy; CyclOSM',
+          maxZoom: 19,
+          subdomains: 'abc',
+        },
+      ],
+    },
   };
 
   const ALERT_TYPES = {
@@ -26,8 +105,14 @@
   // Estado global da aplicação
   const state = {
     map: null,
-    tileLayer: null,
+    tileLayers: [],
+    mapStyle: 'dark',
     theme: 'dark',
+    view3D: false,
+    showTrail: true,
+    showAlerts: true,
+    trailCoords: [],
+    trailLayer: null,
     voiceEnabled: true,
     followUser: true,
     gpsWatchId: null,
@@ -62,6 +147,8 @@
     topBar: document.getElementById('top-bar'),
     gpsDot: document.getElementById('gps-status-dot'),
     gpsText: document.getElementById('gps-status-text'),
+    btnLayers: document.getElementById('btn-layers'),
+    btnLayersFab: document.getElementById('btn-layers-fab'),
     btnVoice: document.getElementById('btn-voice'),
     iconVoiceOn: document.getElementById('icon-voice-on'),
     iconVoiceOff: document.getElementById('icon-voice-off'),
@@ -104,6 +191,13 @@
     stepsModal: document.getElementById('steps-modal'),
     stepsList: document.getElementById('steps-list'),
     btnCloseSteps: document.getElementById('btn-close-steps'),
+    layersModal: document.getElementById('layers-modal'),
+    btnCloseLayers: document.getElementById('btn-close-layers'),
+    mapStyleGrid: document.getElementById('map-style-grid'),
+    toggle3D: document.getElementById('toggle-3d'),
+    toggleTrail: document.getElementById('toggle-trail'),
+    toggleAlerts: document.getElementById('toggle-alerts'),
+    btnClearTrail: document.getElementById('btn-clear-trail'),
     reportModal: document.getElementById('report-modal'),
     btnCloseReport: document.getElementById('btn-close-report'),
     toast: document.getElementById('toast'),
@@ -113,12 +207,42 @@
   // Inicialização
   // =========================================================
   function init() {
+    loadPrefs();
     initMap();
     initUserMarker();
     loadAlerts();
+    applyViewPrefs();
     bindEvents();
     observeBottomSheet();
     startGPS();
+  }
+
+  function loadPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || '{}');
+      if (saved.mapStyle && MAP_STYLES[saved.mapStyle]) state.mapStyle = saved.mapStyle;
+      if (typeof saved.view3D === 'boolean') state.view3D = saved.view3D;
+      if (typeof saved.showTrail === 'boolean') state.showTrail = saved.showTrail;
+      if (typeof saved.showAlerts === 'boolean') state.showAlerts = saved.showAlerts;
+    } catch {
+      // usa padrões
+    }
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_PREFS,
+        JSON.stringify({
+          mapStyle: state.mapStyle,
+          view3D: state.view3D,
+          showTrail: state.showTrail,
+          showAlerts: state.showAlerts,
+        })
+      );
+    } catch {
+      // ignora erro de quota
+    }
   }
 
   function observeBottomSheet() {
@@ -142,7 +266,7 @@
       attributionControl: true,
     });
 
-    setMapTheme('dark');
+    setMapStyle(state.mapStyle, { silent: true });
 
     // Desativa auto-follow quando o usuário arrasta o mapa manualmente
     state.map.on('dragstart', () => {
@@ -168,19 +292,100 @@
     });
   }
 
-  function setMapTheme(theme) {
-    state.theme = theme;
-    el.body.classList.toggle('theme-dark', theme === 'dark');
-    el.body.classList.toggle('theme-light', theme === 'light');
-    el.iconSun.classList.toggle('hidden', theme === 'light');
-    el.iconMoon.classList.toggle('hidden', theme === 'dark');
+  function setMapStyle(styleKey, { silent = false } = {}) {
+    const cfg = MAP_STYLES[styleKey] || MAP_STYLES.dark;
+    state.mapStyle = styleKey;
+    state.theme = cfg.uiTheme;
 
-    if (!state.tileLayer) {
-      state.tileLayer = L.tileLayer(OSM_TILE_CONFIG.url, {
-        attribution: OSM_TILE_CONFIG.attribution,
-        maxZoom: 19,
-      }).addTo(state.map);
+    el.body.classList.toggle('theme-dark', cfg.uiTheme === 'dark');
+    el.body.classList.toggle('theme-light', cfg.uiTheme === 'light');
+    el.body.classList.toggle('map-style-dark', styleKey === 'dark');
+    el.iconSun.classList.toggle('hidden', cfg.uiTheme === 'light');
+    el.iconMoon.classList.toggle('hidden', cfg.uiTheme === 'dark');
+
+    // Remove camadas anteriores
+    state.tileLayers.forEach((layer) => state.map.removeLayer(layer));
+    state.tileLayers = [];
+
+    // Adiciona novas camadas do estilo selecionado
+    cfg.layers.forEach((layerCfg) => {
+      const opts = {
+        attribution: layerCfg.attribution || '',
+        maxZoom: layerCfg.maxZoom || 19,
+      };
+      if (layerCfg.subdomains) opts.subdomains = layerCfg.subdomains;
+      if (typeof layerCfg.opacity === 'number') opts.opacity = layerCfg.opacity;
+      const tile = L.tileLayer(layerCfg.url, opts).addTo(state.map);
+      state.tileLayers.push(tile);
+    });
+
+    // Atualiza seleção visual no modal de camadas
+    if (el.mapStyleGrid) {
+      el.mapStyleGrid.querySelectorAll('.layer-card').forEach((card) => {
+        card.classList.toggle('active', card.dataset.style === styleKey);
+      });
     }
+
+    savePrefs();
+    if (!silent) {
+      showToast(`🗺️ Mapa: ${cfg.label}`);
+    }
+  }
+
+  function applyViewPrefs() {
+    el.body.classList.toggle('view-3d', state.view3D);
+    if (el.toggle3D) el.toggle3D.checked = state.view3D;
+    if (el.toggleTrail) el.toggleTrail.checked = state.showTrail;
+    if (el.toggleAlerts) el.toggleAlerts.checked = state.showAlerts;
+
+    // Atualiza visibilidade do rastro
+    if (state.trailLayer) {
+      if (state.showTrail) {
+        if (!state.map.hasLayer(state.trailLayer)) state.trailLayer.addTo(state.map);
+      } else if (state.map.hasLayer(state.trailLayer)) {
+        state.map.removeLayer(state.trailLayer);
+      }
+    }
+
+    // Atualiza visibilidade dos alertas
+    state.alertMarkers.forEach((marker) => {
+      if (state.showAlerts) {
+        if (!state.map.hasLayer(marker)) marker.addTo(state.map);
+      } else if (state.map.hasLayer(marker)) {
+        state.map.removeLayer(marker);
+      }
+    });
+  }
+
+  function appendTrailPoint(lat, lng) {
+    const last = state.trailCoords[state.trailCoords.length - 1];
+    if (last && haversine(last[0], last[1], lat, lng) < 8) return;
+
+    state.trailCoords.push([lat, lng]);
+    if (state.trailCoords.length > 1500) {
+      state.trailCoords.shift();
+    }
+
+    if (!state.trailLayer) {
+      state.trailLayer = L.polyline(state.trailCoords, {
+        color: '#fc4c02', // Laranja Strava
+        weight: 4.5,
+        opacity: 0.9,
+        lineJoin: 'round',
+        lineCap: 'round',
+      });
+      if (state.showTrail) state.trailLayer.addTo(state.map);
+    } else {
+      state.trailLayer.setLatLngs(state.trailCoords);
+    }
+  }
+
+  function clearTrail() {
+    state.trailCoords = [];
+    if (state.trailLayer) {
+      state.trailLayer.setLatLngs([]);
+    }
+    showToast('🧹 Rastro de trajeto limpo.');
   }
 
   function initUserMarker() {
@@ -306,6 +511,10 @@
 
     el.speedValue.textContent = String(speedKmh);
     el.speedometer.classList.toggle('speed-high', speedKmh >= 80);
+
+    if (state.hasRealGps || state.simulating) {
+      appendTrailPoint(lat, lng);
+    }
 
     if (state.followUser) {
       state.map.panTo([lat, lng], { animate: true, duration: 0.4 });
@@ -578,6 +787,7 @@
     el.body.classList.add('nav-mode');
     el.topBar.classList.add('hidden');
     el.navBanner.classList.remove('hidden');
+    el.btnLayersFab.classList.remove('hidden');
     el.simBadge.classList.toggle('hidden', !simulate);
     el.btnRecenter.classList.add('following');
     showPanel('nav');
@@ -611,6 +821,7 @@
     el.body.classList.remove('nav-mode');
     el.topBar.classList.remove('hidden');
     el.navBanner.classList.add('hidden');
+    el.btnLayersFab.classList.add('hidden');
     el.proximityToast.classList.add('hidden');
 
     if (state.routes.length) {
@@ -859,7 +1070,10 @@
       iconAnchor: [18, 18],
     });
 
-    const marker = L.marker([alertObj.lat, alertObj.lng], { icon }).addTo(state.map);
+    const marker = L.marker([alertObj.lat, alertObj.lng], { icon });
+    if (state.showAlerts) {
+      marker.addTo(state.map);
+    }
 
     const buildPopupContent = () => {
       const minsAgo = Math.max(1, Math.round((Date.now() - alertObj.createdAt) / 60000));
@@ -955,10 +1169,46 @@
       }
     });
 
-    // Alternar tema dia/noite
+    // Alternar tema dia/noite rápido
     el.btnTheme.addEventListener('click', () => {
-      setMapTheme(state.theme === 'dark' ? 'light' : 'dark');
+      setMapStyle(state.mapStyle === 'dark' ? 'light' : 'dark');
     });
+
+    // Modal de camadas / estilos de visualização
+    const openLayersModal = () => el.layersModal.classList.remove('hidden');
+    el.btnLayers.addEventListener('click', openLayersModal);
+    el.btnLayersFab.addEventListener('click', openLayersModal);
+    el.btnCloseLayers.addEventListener('click', () => el.layersModal.classList.add('hidden'));
+    el.layersModal.addEventListener('click', (e) => {
+      if (e.target === el.layersModal) el.layersModal.classList.add('hidden');
+    });
+
+    el.mapStyleGrid.querySelectorAll('.layer-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        setMapStyle(card.dataset.style);
+      });
+    });
+
+    el.toggle3D.addEventListener('change', () => {
+      state.view3D = el.toggle3D.checked;
+      applyViewPrefs();
+      savePrefs();
+      showToast(state.view3D ? '📐 Visão 3D ativada' : '🗺️ Visão 2D padrão');
+    });
+
+    el.toggleTrail.addEventListener('change', () => {
+      state.showTrail = el.toggleTrail.checked;
+      applyViewPrefs();
+      savePrefs();
+    });
+
+    el.toggleAlerts.addEventListener('change', () => {
+      state.showAlerts = el.toggleAlerts.checked;
+      applyViewPrefs();
+      savePrefs();
+    });
+
+    el.btnClearTrail.addEventListener('click', clearTrail);
 
     // Centralizar no GPS
     el.btnRecenter.addEventListener('click', recenterOnUser);
