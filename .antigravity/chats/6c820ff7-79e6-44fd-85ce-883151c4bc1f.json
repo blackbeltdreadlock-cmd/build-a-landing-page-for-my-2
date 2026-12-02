@@ -40,6 +40,18 @@
       "created_at": "2026-12-02T12:17:48.737Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "51e08bcb-e642-428d-b6a8-f354745d21c0",
+      "role": "agent",
+      "content": "Criei o **RotaViva**, um aplicativo web de navegação GPS no estilo do Waze, pronto para celular e desktop!\n\nVocê pode abrir e testar o aplicativo aqui:\n👉 https://antigravity.luch.dev/site/5983dfa9-7892-4019-a531-48f8c2805201/a8be803c534515384a8e95ce/\n\n### O que já está funcionando\n- **GPS em tempo real** ([app.js](file:///home/agent/workspace/app.js)): rastreia sua localização via `Geolocation API`, mostra a seta direcional com rotação, círculo de precisão, botão de centralizar e **velocímetro ao vivo (km/h)**.\n- **Busca de endereços e locais próximos** ([index.html](file:///home/agent/workspace/index.html)): digite qualquer endereço em *\"Para onde vamos?\"*, use os atalhos rápidos (*Postos, Estacionar, Farmácias, Restaurantes, Hospitais*) ou **toque diretamente no mapa** para escolher o destino.\n- **Rotas reais passo a passo + Voz em Português**: calcula rotas reais (com alternativas, tempo estimado e horário de chegada), exibe banner de manobras e fala as instruções e alertas em português (`pt-BR`), com botão para silenciar.\n- **Modo Simulação (`🚗 Simular`)**: permite testar a navegação completa (carro andando na rota, troca de manobras, voz e alertas de proximidade) mesmo parado em casa.\n- **Alertas comunitários estilo Waze**: botão laranja para reportar **Trânsito, Polícia/Radar, Acidente, Perigo/Buraco, Obra ou Combustível**, com confirmação (`👍 Ainda está lá` / `👎 Não está`), salvamento local e aviso de proximidade ao passar perto.\n- **Modo Noite e Dia** ([styles.css](file:///home/agent/workspace/styles.css)): interface escura padrão para dirigir à noite, com alternância rápida para mapa claro.\n\nSe quiser adicionar algo mais (como favoritos *Casa/Trabalho*, histórico de viagens, alerta de limite de velocidade ou um visual diferente), é só me dizer!",
+      "status": "completed",
+      "model": "auto",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "3b9731f7-0544-4235-b68a-5e7ae66005d0",
+      "created_at": "2026-12-02T12:21:50.550Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
