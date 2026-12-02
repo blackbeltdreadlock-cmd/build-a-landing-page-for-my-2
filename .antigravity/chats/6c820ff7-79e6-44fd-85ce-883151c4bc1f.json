@@ -88,6 +88,18 @@
       "created_at": "2026-12-02T12:38:40.054Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "801e193c-5663-4551-b90b-058353f79fcd",
+      "role": "agent",
+      "content": "Adicionei o painel completo de **Visualização do GPS** (toque no novo ícone de **Camadas** no canto superior direito — ou no botão flutuante durante a navegação)!\n\n### Novos estilos de mapa (todos gratuitos e sem chave de API)\n- **🌙 Noturno** — estilo Waze escuro para dirigir à noite\n- **🗺️ Padrão** — mapa claro de ruas, bairros e comércios (Dia)\n- **🛰️ Satélite** — imagens reais de satélite em alta resolução (Esri World Imagery)\n- **🌍 Híbrido** — satélite com camada de ruas, rodovias e nomes de locais por cima\n- **⛰️ Relevo** — mapa topográfico com curvas de nível e elevação (OpenTopoMap)\n- **🚴 Treino (Strava)** — ciclovias, trilhas, parques e vias de treino (CyclOSM)\n\n### Opções extras de visualização ([index.html](file:///home/agent/workspace/index.html), [styles.css](file:///home/agent/workspace/styles.css), [app.js](file:///home/agent/workspace/app.js))\n- **📐 Visão 3D (Inclinada)**: ativa perspectiva inclinada estilo navegador automotivo/Waze.\n- **🔥 Rastro de Treino (Strava)**: desenha em laranja o caminho percorrido pelo seu GPS (com botão para limpar o rastro quando quiser).\n- **⚠️ Mostrar/ocultar alertas no mapa**: liga ou desliga os marcadores de trânsito, radares e obras.\n- Suas preferências ficam salvas automaticamente para a próxima vez que abrir o app.\n\nPode testar agora aqui:\n👉 https://antigravity.luch.dev/site/5983dfa9-7892-4019-a531-48f8c2805201/a8be803c534515384a8e95ce/",
+      "status": "completed",
+      "model": "auto",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "ab55f07b-7e04-449e-a913-cc672e0b5b72",
+      "created_at": "2026-12-02T12:40:36.678Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
