@@ -64,6 +64,18 @@
       "created_at": "2026-12-02T12:27:39.303Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "65e16ef7-e874-4681-ab21-11593625d60f",
+      "role": "agent",
+      "content": "Pronto, mestre! Identifiquei pelos prints e corrigi os problemas:\n\n### O que foi corrigido\n1. **Mapa com erro `\"API KEY REQUIRED\"`** ([app.js](file:///home/agent/workspace/app.js), [styles.css](file:///home/agent/workspace/styles.css)): o provedor de mapas da CartoDB passou a exigir chave de API. Troquei para os tiles gratuitos do **OpenStreetMap** (sem precisar de chave) com filtro noturno nativo no Modo Noite e mapa completo de ruas, bairros e avenidas no Modo Dia.\n2. **Velocímetro e botão de alerta sobrepondo o painel inferior** ([styles.css](file:///home/agent/workspace/styles.css), [app.js](file:///home/agent/workspace/app.js)): agora eles se ajustam automaticamente à altura do painel (tanto na busca quanto na prévia de rota e durante a navegação).\n3. **Velocímetro marcando velocidade parado** ([app.js](file:///home/agent/workspace/app.js)): filtrei pequenas oscilações de sinal GPS em ambiente fechado para não marcar 20–37 km/h quando o celular está parado.\n4. **Status do GPS no topo**: encurtado para `GPS ±Xm` para não cortar o texto na tela do celular.\n\nPode abrir e testar novamente aqui (aguarde alguns segundos para atualizar):\n👉 https://antigravity.luch.dev/site/5983dfa9-7892-4019-a531-48f8c2805201/a8be803c534515384a8e95ce/",
+      "status": "completed",
+      "model": "auto",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "e9d4f965-bf36-48d0-a700-309821181d50",
+      "created_at": "2026-12-02T12:28:40.818Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
