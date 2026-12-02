@@ -52,6 +52,18 @@
       "created_at": "2026-12-02T12:21:50.550Z",
       "sender": "macOS",
       "is_cancelled": false
+    },
+    {
+      "id": "e9d4f965-bf36-48d0-a700-309821181d50",
+      "role": "user",
+      "content": "I attached images: .antigravity/uploads/photo-1796214457-1.jpg, .antigravity/uploads/photo-1796214457-2.jpg.\n\nO gps está dando errro revise e dirija mestre",
+      "status": "pending",
+      "model": "auto",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-02T12:27:39.303Z",
+      "sender": "ios",
+      "is_cancelled": false
     }
   ]
 }
