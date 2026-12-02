@@ -28,6 +28,18 @@
       "created_at": "2026-12-02T12:15:10.658Z",
       "sender": "macOS",
       "is_cancelled": false
+    },
+    {
+      "id": "3b9731f7-0544-4235-b68a-5e7ae66005d0",
+      "role": "user",
+      "content": "Vamos criar um aplicativo tipo o Waze com gps",
+      "status": "pending",
+      "model": "auto",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-02T12:17:48.737Z",
+      "sender": "ios",
+      "is_cancelled": false
     }
   ]
 }
