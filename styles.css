@@ -67,6 +67,11 @@ body,
   background: var(--bg);
 }
 
+/* Filtro noturno nativo sobre tiles gratuitos do OpenStreetMap (sem API key) */
+body.theme-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+}
+
 .leaflet-control-attribution {
   font-size: 9px !important;
   background: rgba(15, 23, 42, 0.55) !important;
@@ -298,7 +303,7 @@ body,
 .speedometer {
   position: fixed;
   left: 14px;
-  bottom: calc(236px + var(--safe-bottom));
+  bottom: var(--float-bottom, calc(236px + var(--safe-bottom)));
   z-index: 480;
   width: 68px;
   height: 68px;
@@ -312,11 +317,7 @@ body,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: bottom 0.25s ease, border-color 0.2s ease;
-}
-
-body.nav-mode .speedometer {
-  bottom: calc(134px + var(--safe-bottom));
+  transition: bottom 0.22s ease, border-color 0.2s ease;
 }
 
 .speedometer.speed-high {
@@ -341,16 +342,12 @@ body.nav-mode .speedometer {
 .fab-stack {
   position: fixed;
   right: 14px;
-  bottom: calc(236px + var(--safe-bottom));
+  bottom: var(--float-bottom, calc(236px + var(--safe-bottom)));
   z-index: 480;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  transition: bottom 0.25s ease;
-}
-
-body.nav-mode .fab-stack {
-  bottom: calc(134px + var(--safe-bottom));
+  transition: bottom 0.22s ease;
 }
 
 .fab-btn {
@@ -968,7 +965,7 @@ body.nav-mode .fab-stack {
 /* Toast de feedback */
 .toast {
   position: fixed;
-  bottom: calc(250px + var(--safe-bottom));
+  bottom: calc(var(--float-bottom, 236px) + 14px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 900;
@@ -984,8 +981,4 @@ body.nav-mode .fab-stack {
   max-width: calc(100% - 32px);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-body.nav-mode .toast {
-  bottom: calc(146px + var(--safe-bottom));
 }

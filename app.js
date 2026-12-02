@@ -9,15 +9,9 @@
   const DEFAULT_POS = { lat: -23.561414, lng: -46.655881 };
   const STORAGE_KEY_ALERTS = 'rotaviva_alerts_v1';
 
-  const TILE_LAYERS = {
-    dark: {
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-    },
-    light: {
-      url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-    },
+  const OSM_TILE_CONFIG = {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
   };
 
   const ALERT_TYPES = {
@@ -87,6 +81,7 @@
     speedValue: document.getElementById('speed-value'),
     btnRecenter: document.getElementById('btn-recenter'),
     btnReport: document.getElementById('btn-report'),
+    bottomSheet: document.getElementById('bottom-sheet'),
     panelSearch: document.getElementById('panel-search'),
     searchForm: document.getElementById('search-form'),
     searchInput: document.getElementById('search-input'),
@@ -122,7 +117,21 @@
     initUserMarker();
     loadAlerts();
     bindEvents();
+    observeBottomSheet();
     startGPS();
+  }
+
+  function observeBottomSheet() {
+    const updateOffset = () => {
+      if (!el.bottomSheet) return;
+      const h = el.bottomSheet.offsetHeight || 220;
+      document.documentElement.style.setProperty('--float-bottom', `${h + 14}px`);
+    };
+    updateOffset();
+    if ('ResizeObserver' in window && el.bottomSheet) {
+      new ResizeObserver(updateOffset).observe(el.bottomSheet);
+    }
+    window.addEventListener('resize', updateOffset);
   }
 
   function initMap() {
@@ -166,15 +175,12 @@
     el.iconSun.classList.toggle('hidden', theme === 'light');
     el.iconMoon.classList.toggle('hidden', theme === 'dark');
 
-    if (state.tileLayer) {
-      state.map.removeLayer(state.tileLayer);
+    if (!state.tileLayer) {
+      state.tileLayer = L.tileLayer(OSM_TILE_CONFIG.url, {
+        attribution: OSM_TILE_CONFIG.attribution,
+        maxZoom: 19,
+      }).addTo(state.map);
     }
-    const cfg = TILE_LAYERS[theme];
-    state.tileLayer = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: 19,
-      subdomains: 'abcd',
-    }).addTo(state.map);
   }
 
   function initUserMarker() {
@@ -234,12 +240,13 @@
         let computedHeading = state.heading;
 
         if (typeof speed === 'number' && !Number.isNaN(speed) && speed >= 0) {
-          computedSpeedKmh = Math.round(speed * 3.6);
+          computedSpeedKmh = speed < 1.1 ? 0 : Math.round(speed * 3.6);
         } else if (state.lastGpsFix) {
           const dt = (now - state.lastGpsFix.time) / 1000;
-          if (dt > 0.5) {
+          if (dt >= 1.5) {
             const dMeters = haversine(state.lastGpsFix.lat, state.lastGpsFix.lng, latitude, longitude);
-            if (dMeters > 2) {
+            const minMove = Math.max(10, (accuracy || 15) * 0.8);
+            if (dMeters > minMove) {
               computedSpeedKmh = Math.min(180, Math.round((dMeters / dt) * 3.6));
               computedHeading = computeBearing(state.lastGpsFix.lat, state.lastGpsFix.lng, latitude, longitude);
             }
@@ -252,7 +259,7 @@
 
         state.lastGpsFix = { lat: latitude, lng: longitude, time: now };
         updateUserPosition(latitude, longitude, computedHeading, computedSpeedKmh, accuracy);
-        setGpsStatus('ok', `GPS ativo (±${Math.round(accuracy || 10)}m)`);
+        setGpsStatus('ok', `GPS ±${Math.round(accuracy || 10)}m`);
 
         if (isFirstFix) {
           state.map.setView([latitude, longitude], 16, { animate: true });
