@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RotaViva — GPS & Navegação em Tempo Real</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-dark">
+  <div id="app">
+    <!-- Mapa em tela cheia -->
+    <div id="map" aria-label="Mapa de navegação GPS"></div>
+
+    <!-- Banner de manobra (visível durante navegação ativa) -->
+    <header id="nav-banner" class="nav-banner hidden" aria-live="polite">
+      <div class="nav-maneuver-icon" id="nav-maneuver-icon" aria-hidden="true">⬆️</div>
+      <div class="nav-maneuver-info">
+        <div class="nav-distance" id="nav-step-distance">250 m</div>
+        <div class="nav-instruction" id="nav-step-instruction">Siga em frente</div>
+      </div>
+      <button id="btn-steps-toggle" class="icon-pill-btn" title="Ver lista de etapas" aria-label="Ver etapas da rota">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+      </button>
+    </header>
+
+    <!-- Barra superior de status GPS (visível no modo exploração) -->
+    <div id="top-bar" class="top-bar">
+      <div class="brand-chip">
+        <span class="brand-dot" id="gps-status-dot"></span>
+        <span class="brand-name">RotaViva</span>
+        <span class="gps-label" id="gps-status-text">Localizando GPS...</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-voice" class="circle-btn" title="Voz ligada/desligada" aria-label="Alternar voz">
+          <svg id="icon-voice-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-voice-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="btn-theme" class="circle-btn" title="Alternar modo dia/noite" aria-label="Alternar tema">
+          <svg id="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="icon-moon" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta de proximidade (toast dinâmico estilo Waze) -->
+    <div id="proximity-toast" class="proximity-toast hidden" role="alert">
+      <span class="proximity-icon" id="proximity-icon">⚠️</span>
+      <div class="proximity-body">
+        <strong id="proximity-title">Radar à frente</strong>
+        <span id="proximity-desc">A 300 m na sua rota</span>
+      </div>
+    </div>
+
+    <!-- Velocímetro flutuante (lado esquerdo inferior) -->
+    <div id="speedometer" class="speedometer" title="Velocidade atual">
+      <div class="speed-value" id="speed-value">0</div>
+      <div class="speed-unit">km/h</div>
+    </div>
+
+    <!-- Botões flutuantes à direita (Centralizar GPS + Reportar Alerta) -->
+    <div class="fab-stack">
+      <button id="btn-recenter" class="fab-btn fab-secondary" title="Centralizar no meu GPS" aria-label="Centralizar GPS">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+      <button id="btn-report" class="fab-btn fab-report" title="Reportar alerta no mapa" aria-label="Reportar alerta">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+    </div>
+
+    <!-- Painel inferior: Busca / Prévia de Rota / Navegação Ativa -->
+    <section id="bottom-sheet" class="bottom-sheet">
+      <div class="sheet-handle"></div>
+
+      <!-- MODO 1: Busca de destino -->
+      <div id="panel-search" class="panel">
+        <form id="search-form" class="search-box" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Para onde vamos?"
+            aria-label="Buscar destino"
+          />
+          <button type="button" id="btn-clear-search" class="clear-btn hidden" aria-label="Limpar busca">✕</button>
+        </form>
+
+        <!-- Resultados de busca -->
+        <div id="search-results" class="search-results hidden"></div>
+
+        <!-- Atalhos rápidos -->
+        <div class="quick-chips" id="quick-chips">
+          <button type="button" class="chip" data-query="posto de gasolina">⛽ Postos</button>
+          <button type="button" class="chip" data-query="estacionamento">🅿️ Estacionar</button>
+          <button type="button" class="chip" data-query="farmácia">💊 Farmácias</button>
+          <button type="button" class="chip" data-query="restaurante">🍽️ Restaurantes</button>
+          <button type="button" class="chip" data-query="hospital">🏥 Hospitais</button>
+        </div>
+
+        <p class="hint-text">Dica: digite um endereço ou toque em qualquer ponto do mapa para traçar uma rota.</p>
+      </div>
+
+      <!-- MODO 2: Prévia da rota calculada -->
+      <div id="panel-route-preview" class="panel hidden">
+        <div class="route-header">
+          <div class="route-dest-info">
+            <span class="route-badge">Melhor rota</span>
+            <h2 id="preview-dest-name" class="route-dest-title">Destino selecionado</h2>
+            <p id="preview-route-meta" class="route-meta">12 min • 5,4 km • Chegada às 12:30</p>
+          </div>
+          <button id="btn-close-preview" class="circle-btn small" aria-label="Fechar prévia">✕</button>
+        </div>
+
+        <div id="route-alternatives" class="route-alternatives hidden"></div>
+
+        <div class="route-actions">
+          <button id="btn-start-nav" class="btn-primary">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            Ir agora (GPS)
+          </button>
+          <button id="btn-simulate-nav" class="btn-secondary">
+            🚗 Simular
+          </button>
+        </div>
+      </div>
+
+      <!-- MODO 3: Navegação em andamento -->
+      <div id="panel-nav-active" class="panel hidden">
+        <div class="nav-active-row">
+          <div class="nav-eta-block">
+            <div class="nav-eta-time" id="nav-remaining-time">12 min</div>
+            <div class="nav-eta-sub">
+              <span id="nav-remaining-dist">5,4 km</span>
+              <span>•</span>
+              <span>Chegada <strong id="nav-arrival-clock">12:30</strong></span>
+            </div>
+          </div>
+          <div class="nav-active-controls">
+            <span id="sim-badge" class="sim-badge hidden">SIMULAÇÃO</span>
+            <button id="btn-stop-nav" class="btn-danger">Encerrar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Drawer de etapas da rota -->
+    <div id="steps-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Etapas da rota">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Instruções da rota</h3>
+          <button id="btn-close-steps" class="circle-btn small" aria-label="Fechar">✕</button>
+        </div>
+        <ol id="steps-list" class="steps-list"></ol>
+      </div>
+    </div>
+
+    <!-- Modal de reportar alerta (estilo Waze) -->
+    <div id="report-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Enviar alerta">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>O que você está vendo?</h3>
+          <button id="btn-close-report" class="circle-btn small" aria-label="Fechar">✕</button>
+        </div>
+        <div class="report-grid">
+          <button class="report-option" data-type="traffic">
+            <span class="report-emoji">🚗</span>
+            <span>Trânsito</span>
+          </button>
+          <button class="report-option" data-type="police">
+            <span class="report-emoji">🚓</span>
+            <span>Polícia / Radar</span>
+          </button>
+          <button class="report-option" data-type="accident">
+            <span class="report-emoji">💥</span>
+            <span>Acidente</span>
+          </button>
+          <button class="report-option" data-type="hazard">
+            <span class="report-emoji">⚠️</span>
+            <span>Perigo / Buraco</span>
+          </button>
+          <button class="report-option" data-type="roadwork">
+            <span class="report-emoji">🚧</span>
+            <span>Obra na via</span>
+          </button>
+          <button class="report-option" data-type="fuel">
+            <span class="report-emoji">⛽</span>
+            <span>Combustível</span>
+          </button>
+        </div>
+        <p class="report-note">O alerta será marcado na sua posição atual (ou centro do mapa) e salvo para todos verem.</p>
+      </div>
+    </div>
+
+    <!-- Toast simples de feedback -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
